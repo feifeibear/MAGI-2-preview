@@ -222,7 +222,10 @@ def _scatter_back(
 
 def _select_block_config() -> tuple[int, int, int, int, int]:
     """(BLOCK_T, BLOCK_DH, BLOCK_DE, NUM_STAGES, NUM_WARPS) for d_head=256."""
-    major, _ = torch.cuda.get_device_capability()
+    major, minor = torch.cuda.get_device_capability()
+    if (major, minor) == (12, 0):
+        # Two stages require 122880B, beyond SM120's 101376B per-block limit.
+        return (128, 64, 32, 1, 8)
     if major >= 10:  # Blackwell
         return (128, 64, 32, 2, 8)
     return (128, 64, 32, 2, 8)  # Hopper
